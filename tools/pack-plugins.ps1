@@ -30,6 +30,11 @@ function Copy-CleanPlugin([string]$From, [string]$To) {
     }
 }
 
+function ConvertTo-ArrayField($Value) {
+    if ($null -eq $Value) { return ,([object[]]@()) }
+    return ,([object[]]@($Value))
+}
+
 $entries = @()
 foreach ($dir in Get-ChildItem -LiteralPath $srcRoot -Directory | Sort-Object Name) {
     $manifestPath = Join-Path $dir.FullName 'manifest.json'
@@ -64,8 +69,8 @@ foreach ($dir in Get-ChildItem -LiteralPath $srcRoot -Directory | Sort-Object Na
         description = if ($manifest.description) { [string]$manifest.description } else { '' }
         author = if ($manifest.author) { [string]$manifest.author } else { 'WindowBridge' }
         category = if ($manifest.category) { [string]$manifest.category } else { '效率' }
-        tags = if ($manifest.tags) { @($manifest.tags) } else { @() }
-        permissions = if ($manifest.permissions) { @($manifest.permissions) } else { @() }
+        tags = ConvertTo-ArrayField $manifest.tags
+        permissions = ConvertTo-ArrayField $manifest.permissions
         min_app_version = if ($manifest.min_app_version) { [string]$manifest.min_app_version } else { $null }
         homepage = if ($manifest.homepage) { [string]$manifest.homepage } else { 'https://github.com/Starway-air/WindowBridge-Plugins' }
         package_url = "$base/$zipName"
@@ -77,7 +82,7 @@ foreach ($dir in Get-ChildItem -LiteralPath $srcRoot -Directory | Sort-Object Na
 $index = [ordered]@{
     schema_version = 1
     updated_at = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
-    plugins = $entries
+    plugins = ConvertTo-ArrayField $entries
 }
 $indexJson = $index | ConvertTo-Json -Depth 8
 $indexPath = Join-Path $outRoot 'plugins-index.json'
