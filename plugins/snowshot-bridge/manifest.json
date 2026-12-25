@@ -1,0 +1,281 @@
+{
+    "id":  "snowshot-bridge",
+    "name":  "SnowShot 专业截图",
+    "version":  "1.0.0",
+    "schema_version":  2,
+    "icon":  "./icon.svg",
+    "description":  "联动本机已安装的 SnowShot（MCP 协议），支持区域智能截图、窗截/全屏截、滚动长截图、OCR/Markdown 识别、截图翻译与贴图。",
+    "author":  "WindowBridge Extensions",
+    "command":  "powershell.exe",
+    "args":  [
+                 "-NoLogo",
+                 "-NoProfile",
+                 "-NonInteractive",
+                 "-ExecutionPolicy",
+                 "Bypass",
+                 "-File",
+                 "./snowshot-bridge.ps1"
+             ],
+    "timeout_ms":  15000,
+    "permissions":  [
+                        "read_state",
+                        "external_app"
+                    ],
+    "settings_schema":  [
+                            {
+                                "key":  "snowshot_dir",
+                                "label":  "SnowShot 安装目录",
+                                "type":  "path",
+                                "default":  "",
+                                "description":  "留空自动查找 SnowShot。使用便携版或安装在自定义目录时，选择程序所在文件夹。"
+                            },
+                            {
+                                "key":  "save_format",
+                                "label":  "保存格式",
+                                "type":  "select",
+                                "default":  "png",
+                                "options":  [
+                                                {
+                                                    "value":  "png",
+                                                    "label":  "PNG 无损"
+                                                },
+                                                {
+                                                    "value":  "jpeg",
+                                                    "label":  "JPEG"
+                                                },
+                                                {
+                                                    "value":  "webp",
+                                                    "label":  "WebP"
+                                                }
+                                            ],
+                                "description":  "指定截图保存格式。文字截图建议用 PNG，需要减小文件体积时可选 JPEG 或 WebP。"
+                            },
+                            {
+                                "key":  "launch_if_stopped",
+                                "label":  "未运行时自动启动 SnowShot",
+                                "type":  "bool",
+                                "default":  true,
+                                "description":  "调用截图动作时自动启动尚未运行的 SnowShot。如需自行控制启动时机，请关闭此项并提前打开程序。"
+                            }
+                        ],
+    "actions":  [
+                    {
+                        "id":  "region_capture",
+                        "label":  "区域智能截图",
+                        "compact_label":  "截选区",
+                        "icon":  "scissors",
+                        "detached":  true,
+                        "show_in_quick_menu":  true,
+                        "show_in_radial":  true,
+                        "show_in_palette":  true,
+                        "mcp_steps":  [
+                                          {
+                                              "tool":  "snow_shot_screenshot_begin",
+                                              "arguments":  {
+                                                                "target":  "all_displays",
+                                                                "presentation":  "visible",
+                                                                "smart_selection":  false
+                                                            },
+                                              "toast_ok":  "已开启 SnowShot 区域截图，请手动框选"
+                                          }
+                                      ]
+                    },
+                    {
+                        "id":  "window_capture_copy",
+                        "label":  "截取当前窗口并复制",
+                        "compact_label":  "截窗口",
+                        "icon":  "camera",
+                        "detached":  false,
+                        "show_in_quick_menu":  true,
+                        "show_in_radial":  true,
+                        "show_in_palette":  true,
+                        "mcp_steps":  [
+                                          {
+                                              "tool":  "snow_shot_screenshot_direct_capture",
+                                              "arguments":  {
+                                                                "target":  "focused_window",
+                                                                "output":  "copy"
+                                                            },
+                                              "toast_ok":  "已截取当前窗口并复制到剪贴板"
+                                          }
+                                      ]
+                    },
+                    {
+                        "id":  "fullscreen_capture_save",
+                        "label":  "全屏截图并保存",
+                        "compact_label":  "截全屏",
+                        "icon":  "aperture",
+                        "detached":  false,
+                        "show_in_quick_menu":  true,
+                        "show_in_radial":  true,
+                        "show_in_palette":  true,
+                        "mcp_steps":  [
+                                          {
+                                              "tool":  "snow_shot_screenshot_direct_capture",
+                                              "arguments":  {
+                                                                "target":  "current_monitor",
+                                                                "output":  "save",
+                                                                "automatic_path":  true,
+                                                                "format":  "{save_format}"
+                                                            },
+                                              "toast_ok":  "已保存全屏截图（格式：{SAVE_FORMAT}）"
+                                          }
+                                      ]
+                    },
+                    {
+                        "id":  "scrolling_capture",
+                        "label":  "滚动长截图",
+                        "compact_label":  "长截图",
+                        "icon":  "scan-line",
+                        "detached":  true,
+                        "show_in_quick_menu":  true,
+                        "show_in_radial":  true,
+                        "show_in_palette":  true,
+                        "mcp_steps":  [
+                                          {
+                                              "tool":  "snow_shot_screenshot_begin",
+                                              "arguments":  {
+                                                                "target":  "all_displays",
+                                                                "presentation":  "visible",
+                                                                "smart_selection":  false
+                                                            },
+                                              "toast_ok":  "已开启截图会话，请框选区域后在工具栏点击「滚动截图」开始长截图"
+                                          }
+                                      ]
+                    },
+                    {
+                        "id":  "ocr_text",
+                        "label":  "截图文字识别 OCR",
+                        "compact_label":  "识文字",
+                        "icon":  "scan-text",
+                        "detached":  true,
+                        "show_in_quick_menu":  true,
+                        "show_in_radial":  true,
+                        "show_in_palette":  true,
+                        "mcp_steps":  [
+                                          {
+                                              "tool":  "snow_shot_screenshot_begin",
+                                              "arguments":  {
+                                                                "target":  "all_displays",
+                                                                "presentation":  "visible",
+                                                                "smart_selection":  false
+                                                            },
+                                              "toast_ok":  "已开启截图会话，请完成选区后使用 SnowShot OCR 文字识别"
+                                          }
+                                      ]
+                    },
+                    {
+                        "id":  "ocr_markdown",
+                        "label":  "表格 / Markdown 识别",
+                        "compact_label":  "识表格",
+                        "icon":  "logs",
+                        "detached":  true,
+                        "show_in_quick_menu":  true,
+                        "show_in_radial":  true,
+                        "show_in_palette":  true,
+                        "mcp_steps":  [
+                                          {
+                                              "tool":  "snow_shot_screenshot_begin",
+                                              "arguments":  {
+                                                                "target":  "all_displays",
+                                                                "presentation":  "visible",
+                                                                "smart_selection":  false
+                                                            },
+                                              "toast_ok":  "已开启截图会话，请完成选区后使用 SnowShot 表格 / Markdown 识别"
+                                          }
+                                      ]
+                    },
+                    {
+                        "id":  "translate_screenshot",
+                        "label":  "截图翻译",
+                        "compact_label":  "截翻译",
+                        "icon":  "languages",
+                        "detached":  true,
+                        "show_in_quick_menu":  true,
+                        "show_in_radial":  true,
+                        "show_in_palette":  true,
+                        "mcp_steps":  [
+                                          {
+                                              "tool":  "snow_shot_screenshot_begin",
+                                              "arguments":  {
+                                                                "target":  "all_displays",
+                                                                "presentation":  "visible",
+                                                                "smart_selection":  false
+                                                            },
+                                              "toast_ok":  "已开启截图会话，请完成选区后在工具栏点击「翻译」"
+                                          }
+                                      ]
+                    },
+                    {
+                        "id":  "pin_clipboard",
+                        "label":  "剪贴板贴图置顶",
+                        "compact_label":  "贴图",
+                        "icon":  "pin",
+                        "detached":  false,
+                        "show_in_quick_menu":  true,
+                        "show_in_radial":  true,
+                        "show_in_palette":  true,
+                        "mcp_steps":  [
+                                          {
+                                              "tool":  "snow_shot_pinned_create",
+                                              "arguments":  {
+                                                                "source":  {
+                                                                               "kind":  "clipboard"
+                                                                           }
+                                                            },
+                                              "toast_ok":  "已将剪贴板内容置顶贴图"
+                                          }
+                                      ]
+                    },
+                    {
+                        "id":  "open_history",
+                        "label":  "打开截图历史",
+                        "compact_label":  "截历史",
+                        "icon":  "folder-open",
+                        "detached":  false,
+                        "show_in_quick_menu":  true,
+                        "show_in_radial":  true,
+                        "show_in_palette":  true,
+                        "mcp_steps":  [
+                                          {
+                                              "tool":  "snow_shot_app_action",
+                                              "arguments":  {
+                                                                "action":  "show_history"
+                                                            },
+                                              "toast_ok":  "已打开 SnowShot 截图历史"
+                                          }
+                                      ]
+                    }
+                ],
+    "mcp_bridge":  {
+                       "executable_names":  [
+                                                "snow-shot-mcp.exe"
+                                            ],
+                       "setting_dir_key":  "snowshot_dir",
+                       "env_dir_var":  "SNOWSHOT_DIR",
+                       "search_dirs":  [
+                                           "D:\\SnowShot\\bin",
+                                           "D:\\SnowShot",
+                                           "%LOCALAPPDATA%\\SnowShot\\bin",
+                                           "%LOCALAPPDATA%\\SnowShot",
+                                           "%ProgramFiles%\\SnowShot\\bin",
+                                           "%ProgramFiles%\\SnowShot",
+                                           "%ProgramFiles(x86)%\\SnowShot\\bin",
+                                           "%ProgramFiles(x86)%\\SnowShot"
+                                       ],
+                       "registry_match":  "Snow\\s*Shot",
+                       "launch_args":  [
+                                           "--launch-app"
+                                       ],
+                       "launch_setting_key":  "launch_if_stopped"
+                   },
+    "category":  "截图与识别",
+    "tags":  [
+                 "截图",
+                 "OCR",
+                 "翻译",
+                 "SnowShot"
+             ],
+    "min_app_version":  "0.2.10",
+    "homepage":  "https://github.com/Starway-air/WindowBridge-Plugins"
+}

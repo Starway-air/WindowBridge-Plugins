@@ -1,0 +1,28 @@
+{
+    "id":  "builtin-vdi-keep-local",
+    "name":  "VDI 外设检测",
+    "version":  "1.2.0",
+    "schema_version":  2,
+    "icon":  "monitor",
+    "description":  "检测深信服占用的 USB 设备，归还本机失败时提醒。只核对设备和近期 USB 日志，不更改驱动或映射。",
+    "script":  "./main.js",
+    "default_enabled":  false,
+    "monitor":  {
+                    "interval_ms":  3000
+                },
+    "permissions":  [
+                        "read_state"
+                    ],
+    "actions":  [
+
+                ],
+    "author":  "WindowBridge",
+    "category":  "远程桌面",
+    "tags":  [
+                 "VDI",
+                 "USB",
+                 "深信服"
+             ],
+    "min_app_version":  "0.2.10",
+    "homepage":  "https://github.com/Starway-air/WindowBridge-Plugins"
+}

@@ -1,0 +1,58 @@
+name: Publish Plugins
+
+on:
+  push:
+    tags: ["plugins-*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (defaults to plugins-vYYYY.MM.DD)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    name: Pack and Publish Plugins
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pack plugins and generate index
+        shell: pwsh
+        run: |
+          & 'tools/pack-plugins.ps1'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $indexPath = 'dist/plugins/plugins-index.json'
+          if (-not (Test-Path -LiteralPath $indexPath -PathType Leaf)) {
+            throw "Missing $indexPath"
+          }
+          $index = Get-Content -LiteralPath $indexPath -Raw -Encoding UTF8 | ConvertFrom-Json
+          if ($index.schema_version -ne 1) {
+            throw "Unexpected schema_version: $($index.schema_version)"
+          }
+          Write-Output "Validated plugins-index.json with $($index.plugins.Count) plugin(s)."
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          $tag = if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $env:GITHUB_REF_NAME
+          } elseif (-not [string]::IsNullOrWhiteSpace($env:INPUT_TAG)) {
+            $env:INPUT_TAG.Trim()
+          } else {
+            "plugins-v$(Get-Date -Format 'yyyy.MM.dd')"
+          }
+          $assets = Get-ChildItem -LiteralPath 'dist/plugins' -File | ForEach-Object { $_.FullName }
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag @assets --clobber
+          } else {
+            gh release create $tag @assets --title "WindowBridge Plugins $tag" --generate-notes
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

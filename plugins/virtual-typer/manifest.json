@@ -1,0 +1,180 @@
+{
+    "id":  "virtual-typer",
+    "name":  "剪贴板虚拟敲字",
+    "version":  "0.4.0",
+    "schema_version":  2,
+    "icon":  "keyboard-type",
+    "description":  "将剪贴板文本逐字输入目标窗口，可调整换行、字符过滤和输入速度。",
+    "script":  "./main.js",
+    "timeout_ms":  180000,
+    "permissions":  [
+                        "input",
+                        "clipboard",
+                        "read_state"
+                    ],
+    "settings_schema":  [
+                            {
+                                "key":  "newline_mode",
+                                "label":  "回车键处理",
+                                "type":  "select",
+                                "default":  "normal",
+                                "description":  "正常回车可能提交内容。支持组合键换行的聊天框可选 Shift+Enter，终端可过滤换行或替换为空格以避免执行。",
+                                "options":  [
+                                                {
+                                                    "value":  "normal",
+                                                    "label":  "正常回车"
+                                                },
+                                                {
+                                                    "value":  "shift_enter",
+                                                    "label":  "Shift+Enter"
+                                                },
+                                                {
+                                                    "value":  "filter_out",
+                                                    "label":  "过滤"
+                                                },
+                                                {
+                                                    "value":  "replace_space",
+                                                    "label":  "替换为空格"
+                                                }
+                                            ]
+                            },
+                            {
+                                "key":  "tab_mode",
+                                "label":  "制表符（Tab）处理",
+                                "type":  "select",
+                                "default":  "normal",
+                                "description":  "正常发送 Tab 可能触发补全或切换焦点。需要保留缩进时改用四个空格，无需缩进时可过滤。",
+                                "options":  [
+                                                {
+                                                    "value":  "normal",
+                                                    "label":  "正常制表符"
+                                                },
+                                                {
+                                                    "value":  "spaces",
+                                                    "label":  "四个空格"
+                                                },
+                                                {
+                                                    "value":  "filter_out",
+                                                    "label":  "过滤"
+                                                }
+                                            ]
+                            },
+                            {
+                                "key":  "strip_control_chars",
+                                "label":  "过滤危险控制符",
+                                "type":  "bool",
+                                "default":  true,
+                                "description":  "移除可能中断命令或删除文字的控制字符。向终端输入复制的文本时建议开启。"
+                            },
+                            {
+                                "key":  "strip_zero_width",
+                                "label":  "过滤零宽与不可见字符",
+                                "type":  "bool",
+                                "default":  true,
+                                "description":  "清除零宽空格、BOM 和双向控制符，避免复制的命令含隐藏字符。需要保留特殊排版时可关闭。"
+                            },
+                            {
+                                "key":  "trim_trailing_newline",
+                                "label":  "剔除末尾换行",
+                                "type":  "bool",
+                                "default":  false,
+                                "description":  "移除文本末尾的换行，避免复制整行命令或消息后自动提交。"
+                            },
+                            {
+                                "key":  "unicode_mode",
+                                "label":  "中文与 Unicode 通道",
+                                "type":  "select",
+                                "default":  "unicode_direct",
+                                "description":  "直接输入使用 UTF-16。若目标窗口丢失中文或特殊字符且允许粘贴，可改用剪贴板粘贴。",
+                                "options":  [
+                                                {
+                                                    "value":  "unicode_direct",
+                                                    "label":  "直接输入"
+                                                },
+                                                {
+                                                    "value":  "clipboard_paste_fallback",
+                                                    "label":  "剪贴板粘贴"
+                                                }
+                                            ]
+                            },
+                            {
+                                "key":  "focus_loss_mode",
+                                "label":  "切换窗口时行为",
+                                "type":  "select",
+                                "default":  "stop",
+                                "description":  "切窗时默认停止。需要临时切窗时可暂停并在切回后恢复，原窗口支持后台输入时可选后台继续。",
+                                "options":  [
+                                                {
+                                                    "value":  "stop",
+                                                    "label":  "停止"
+                                                },
+                                                {
+                                                    "value":  "background_continue",
+                                                    "label":  "后台继续"
+                                                },
+                                                {
+                                                    "value":  "pause_and_resume",
+                                                    "label":  "暂停并恢复"
+                                                }
+                                            ]
+                            },
+                            {
+                                "key":  "delay_ms",
+                                "label":  "逐字输入间隔",
+                                "type":  "number",
+                                "default":  4,
+                                "description":  "增大间隔可减少目标窗口处理不及时造成的漏字。远程桌面可从 12 毫秒开始尝试。",
+                                "min":  0,
+                                "max":  200,
+                                "unit":  "ms"
+                            },
+                            {
+                                "key":  "typing_compat_mode",
+                                "label":  "字符注入兼容模式",
+                                "type":  "select",
+                                "default":  "smart",
+                                "description":  "智能混排兼顾中英文。远程窗口只接受物理按键时选仅扫描码，键盘布局不一致且支持直接字符输入时选 Unicode。",
+                                "options":  [
+                                                {
+                                                    "value":  "smart",
+                                                    "label":  "智能混排"
+                                                },
+                                                {
+                                                    "value":  "scan_code",
+                                                    "label":  "仅扫描码"
+                                                },
+                                                {
+                                                    "value":  "unicode",
+                                                    "label":  "Unicode"
+                                                }
+                                            ]
+                            }
+                        ],
+    "actions":  [
+                    {
+                        "id":  "type_clipboard",
+                        "label":  "剪贴板虚拟敲字",
+                        "icon":  "keyboard-type",
+                        "show_in_quick_menu":  true,
+                        "show_in_radial":  true,
+                        "show_in_palette":  true
+                    },
+                    {
+                        "id":  "type_clipboard_safe",
+                        "label":  "安全敲字（防误执行）",
+                        "icon":  "keyboard-type",
+                        "show_in_quick_menu":  true,
+                        "show_in_radial":  true,
+                        "show_in_palette":  true
+                    }
+                ],
+    "author":  "WindowBridge",
+    "category":  "输入效率",
+    "tags":  [
+                 "剪贴板",
+                 "敲字",
+                 "远程输入"
+             ],
+    "min_app_version":  "0.2.10",
+    "homepage":  "https://github.com/Starway-air/WindowBridge-Plugins"
+}
