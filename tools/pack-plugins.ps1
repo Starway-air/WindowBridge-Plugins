@@ -2,12 +2,14 @@
 # for the independent Starway-air/WindowBridge-Plugins repository.
 [CmdletBinding()]
 param(
-    [string]$SourceDir = (Join-Path $PSScriptRoot '..\plugins'),
-    [string]$OutDir = (Join-Path $PSScriptRoot '..\dist\plugins'),
+    [string]$SourceDir = '',
+    [string]$OutDir = '',
     [string]$BaseUrl = 'https://github.com/Starway-air/WindowBridge-Plugins/releases/latest/download'
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
+if (-not $SourceDir) { $SourceDir = Join-Path $PSScriptRoot '..\plugins' }
+if (-not $OutDir) { $OutDir = Join-Path $PSScriptRoot '..\dist\plugins' }
 
 $srcRoot = (Resolve-Path -LiteralPath $SourceDir).Path
 if (Test-Path -LiteralPath $OutDir) {
